@@ -43,6 +43,10 @@ const expectCustomError = (promise, name, target = contract) => assert.rejects(p
 
 assert.equal(await contract.MAX_SUPPLY(), 3700n);
 assert.equal(await contract.totalMinted(), 0n);
+assert.equal(await contract.supportsInterface('0x2a55205a'), true, 'Contract advertises ERC-2981 royalty support');
+const royalty = await contract.royaltyInfo(1, 10_000n);
+assert.equal(royalty[0].toLowerCase(), (await owner.getAddress()).toLowerCase(), 'Royalty receiver is the initial owner');
+assert.equal(royalty[1], 100n, 'Royalty is 1% of the sale price');
 const minterAddress = await minter.getAddress();
 const badSignature = await sign(await stranger.getAddress(), 101);
 await expectCustomError(contract.connect(minter).requestMint(101, minterAddress, deadline, badSignature), 'InvalidClaim');

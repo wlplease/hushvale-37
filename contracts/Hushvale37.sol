@@ -4,6 +4,7 @@ pragma solidity ^0.8.24;
 import {ERC721} from "@openzeppelin/contracts/token/ERC721/ERC721.sol";
 import {Ownable2Step} from "@openzeppelin/contracts/access/Ownable2Step.sol";
 import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
+import {ERC2981} from "@openzeppelin/contracts/token/common/ERC2981.sol";
 import {EIP712} from "@openzeppelin/contracts/utils/cryptography/EIP712.sol";
 import {ECDSA} from "@openzeppelin/contracts/utils/cryptography/ECDSA.sol";
 import {Strings} from "@openzeppelin/contracts/utils/Strings.sol";
@@ -24,7 +25,7 @@ interface IVRFV2PlusCoordinator {
 /// @notice Draft free claim contract. Users submit one Base transaction and pay its gas.
 /// @dev Oracle fulfillment is paid by the collection's funded VRF subscription.
 /// This contract is un-audited and must be tested on Base Sepolia before deployment.
-contract Hushvale37 is ERC721, EIP712, Ownable2Step {
+contract Hushvale37 is ERC721, ERC2981, EIP712, Ownable2Step {
     using Strings for uint256;
 
     uint256 public constant MAX_SUPPLY = 3700;
@@ -92,6 +93,9 @@ contract Hushvale37 is ERC721, EIP712, Ownable2Step {
         if (subscriptionId == 0 || keyHash == bytes32(0) || confirmations == 0 || callbackGas < 200_000) revert InvalidConfiguration();
         if (collectionCommitment == bytes32(0) || collectionMerkleRoot == bytes32(0) || bytes(metadataBaseURI).length == 0) revert InvalidConfiguration();
         if (bytes(metadataBaseURI)[bytes(metadataBaseURI).length - 1] != 0x2f) revert InvalidConfiguration();
+        // ERC-2981 signals a 1% secondary-sale royalty to marketplaces that honor the standard.
+        // The receiver is fixed to the initial owner and cannot be changed after deployment.
+        _setDefaultRoyalty(initialOwner, 100);
         verifier = initialVerifier;
         vrfCoordinator = IVRFV2PlusCoordinator(coordinator);
         vrfSubscriptionId = subscriptionId;
@@ -178,5 +182,9 @@ contract Hushvale37 is ERC721, EIP712, Ownable2Step {
         if (nextVerifier == address(0)) revert InvalidAddress();
         emit VerifierUpdated(verifier, nextVerifier);
         verifier = nextVerifier;
+    }
+
+    function supportsInterface(bytes4 interfaceId) public view override(ERC721, ERC2981) returns (bool) {
+        return super.supportsInterface(interfaceId);
     }
 }
