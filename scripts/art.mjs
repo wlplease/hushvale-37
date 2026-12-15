@@ -1,37 +1,36 @@
-import { createHash } from 'node:crypto';
-const backgrounds = ['aurora-forest', 'alpine-village', 'winter-garden'];
-const ornaments = ['heirloom', 'lantern', 'icicle', 'locket', 'bell'];
-const colors = ['amethyst', 'rose-quartz', 'midnight', 'frost', 'champagne'];
-const charms = ['star', 'snowflake', 'crescent', 'spark', 'heart'];
-const seed = 'wish-upon-37-art-v1';
-const hash = value => createHash('sha256').update(value).digest();
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const combos = [];
-for (let bg = 0; bg < 3; bg++) for (let shape = 0; shape < 5; shape++)
-  for (let color = 0; color < 5; color++) for (let charm = 0; charm < 5; charm++)
-    for (let sky = 0; sky < 10; sky++) combos.push({ bg, shape, color, charm, sky });
-combos.sort((a, b) => Buffer.compare(hash(seed + JSON.stringify(a)), hash(seed + JSON.stringify(b))));
-export const MAX_SUPPLY = 3700;
-export const recipeCommitment = createHash('sha256').update(JSON.stringify(combos.slice(0, MAX_SUPPLY))).digest('hex');
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const manifest = JSON.parse(readFileSync(path.join(root, 'collection', 'manifest-v1.json'), 'utf8'));
+export const MAX_SUPPLY = manifest.count;
+const recipeFromEntry = entry => ({
+  character: manifest.characters[entry.character],
+  background: manifest.backgrounds[entry.background],
+  trim: entry.trim,
+  charm: entry.charm,
+  starfield: entry.starfield,
+  rarity: entry.rarity,
+  serial: entry.index,
+});
+export const getRecipe = id => {
+  if (!Number.isInteger(id) || id < 1 || id > MAX_SUPPLY) throw new RangeError('Invalid recipe index');
+  return recipeFromEntry(manifest.entries[id - 1]);
+};
+export const rarityCounts = () => ({ ...manifest.rarityCounts });
+export const manifestCommitment = manifest.commitment;
 
-export function getRecipe(tokenId) {
-  if (!Number.isInteger(tokenId) || tokenId < 1 || tokenId > MAX_SUPPLY) throw new RangeError('Invalid token ID');
-  return combos[tokenId - 1];
-}
-
-export function tokenMetadata(tokenId, imageURL) {
-  const r = getRecipe(tokenId);
-  if (!imageURL.startsWith('https://') && !imageURL.startsWith('ipfs://')) throw new Error('Expected IPFS or HTTPS image URL');
-  return {
-    name: `Wish Upon 37 #${tokenId}`,
-    description: 'A winter keepsake from an independent community art project. No promised utility or financial return.',
-    image: imageURL,
-    attributes: [
-      { trait_type: 'Winter World', value: backgrounds[r.bg].replaceAll('-', ' ') },
-      { trait_type: 'Ornament', value: ornaments[r.shape] },
-      { trait_type: 'Glow', value: colors[r.color].replaceAll('-', ' ') },
-      { trait_type: 'Charm', value: charms[r.charm] },
-      { trait_type: 'Starfield', value: `Sky ${r.sky + 1}` },
-    ],
-  };
+export function renderCardSvg(id) {
+  const recipe = getRecipe(id);
+  const colors = ['#d29fff', '#ffcaeb', '#9991f8', '#e0f6ff', '#ffe0a1'];
+  const light = colors[recipe.trim];
+  const charms = ['✦', '❄', '☾', '✧', '♥'];
+  const dots = Array.from({ length: 8 + recipe.starfield * 2 }, (_, i) => {
+    const x = 35 + ((i * 157 + recipe.starfield * 73) % 698);
+    const y = 25 + ((i * 97 + recipe.starfield * 41) % 440);
+    return `<circle cx="${x}" cy="${y}" r="1.4" fill="#fff5d7" opacity=".48"/>`;
+  }).join('');
+  const rim = recipe.rarity === 'Legendary' ? '#ffe5a7' : recipe.rarity === 'Rare' ? '#e8c2ff' : light;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="768" height="768" viewBox="0 0 768 768"><rect width="768" height="768" fill="#201039"/><circle cx="384" cy="340" r="250" fill="${light}" fill-opacity=".13"/>${dots}<circle cx="384" cy="340" r="240" fill="none" stroke="${rim}" stroke-opacity=".6" stroke-width="${recipe.rarity === 'Legendary' ? 7 : 2}"/><text x="384" y="645" text-anchor="middle" fill="#fff" font-family="sans-serif" font-size="23">${recipe.character.replaceAll('-', ' ').toUpperCase()}</text><text x="384" y="695" text-anchor="middle" fill="#e9d7f8" font-family="sans-serif" font-size="16">${recipe.rarity.toUpperCase()} · ${charms[recipe.charm]} · #${id}</text></svg>`;
 }

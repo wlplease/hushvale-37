@@ -3,6 +3,13 @@ dist/
 *.tsbuildinfo
 .env
 .env.local
-collection/
+collection/*
+!collection/manifest-v1.json
+!collection/manifest-v1.sha256
+!collection/previews/
+collection/previews/*
 art-kit.zip
 pinata-art-kit.json
+assets/character-direction-sheet.png
+assets/ornament-sheet.png
+assets/characters/

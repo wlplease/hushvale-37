@@ -1,0 +1,33 @@
+Paste this block into the existing Firestore ruleset. Keep the surrounding rules for your other apps unchanged.
+
+match /apps/{appId}/users/{uid}/progress/{progressId} {
+  function isHushvale37Progress() {
+    return appId == 'hushvale-37'
+      && progressId == 'hushvale'
+      && request.auth != null
+      && request.auth.uid == uid;
+  }
+
+  function hasValidHushvaleData() {
+    return request.resource.data.keys().hasOnly(['uid', 'version', 'discoveries', 'updatedAt'])
+      && request.resource.data.keys().hasAll(['uid', 'version', 'discoveries', 'updatedAt'])
+      && request.resource.data.uid == uid
+      && request.resource.data.version == 1
+      && request.resource.data.discoveries is list
+      && request.resource.data.discoveries.size() <= 4
+      && request.resource.data.discoveries.toSet().size() == request.resource.data.discoveries.size()
+      && request.resource.data.discoveries.toSet().hasOnly(['fox', 'owl', 'evergreen', 'reindeer'])
+      && request.resource.data.updatedAt == request.time;
+  }
+
+  allow read: if isHushvale37Progress();
+  allow create: if isHushvale37Progress() && hasValidHushvaleData();
+  allow update: if isHushvale37Progress()
+    && hasValidHushvaleData()
+    && request.resource.data.discoveries.toSet().hasAll(resource.data.discoveries.toSet());
+  allow delete: if false;
+}
+
+This uses Firebase Anonymous Authentication. The Firebase UID is private to the signed-in Firebase session. Firestore stores only Hushvale discovery IDs, not wish text or wallet details. Anonymous sessions persist in the same browser profile. They do not automatically follow a Farcaster account to a different device.
+
+Check for broader overlapping rules before saving. Firestore combines matching allows with OR, so a permissive wildcard rule elsewhere can grant access beyond this block.

@@ -33,7 +33,7 @@ for (const [name, symbol] of symbols) {
 const hash = (await import('node:crypto')).createHash;
 for (let sky = 0; sky < 10; sky++) {
   const dots = Array.from({ length: 11 }, (_, i) => {
-    const b = hash('sha256').update(`wish-upon-37-art-v1:sky:${sky}:${i}`).digest();
+    const b = hash('sha256').update(`hushvale-37-art-v1:sky:${sky}:${i}`).digest();
     return `<circle cx="${55+b[0]/255*658}" cy="${55+b[1]/255*440}" r="${1.3+b[2]/255*3.5}" fill="#fff5d7" opacity="${.3+b[3]/255*.5}"/>`;
   }).join('');
   await writeFile(path.join(out, `starfield-${String(sky+1).padStart(2,'0')}.svg`), svg(dots));

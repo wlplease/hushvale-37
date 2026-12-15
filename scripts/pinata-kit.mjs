@@ -1,36 +1,56 @@
-import { createReadStream, createWriteStream } from 'node:fs';
-import { mkdir, readFile, rm, stat } from 'node:fs/promises';
+import { readFile, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import archiver from 'archiver';
+await import('./prepare-public-assets.mjs');
 
 const root = path.resolve(import.meta.dirname, '..');
+try { process.loadEnvFile(path.join(root, '.env.local')); }
+catch (error) { if (error?.code !== 'ENOENT') throw error; }
 const token = process.env.PINATA_JWT;
-if (!token) throw new Error('Set PINATA_JWT in your local environment first. Never put it in Vite variables or source files.');
-const bundle = path.join(root, 'art-kit.zip');
-const kit = path.join(root, 'assets', 'kit');
-await mkdir(kit, { recursive: true });
-await new Promise((resolve, reject) => {
-  const output = createWriteStream(bundle);
-  const archive = archiver('zip', { zlib: { level: 9 } });
-  output.on('close', resolve);
-  archive.on('error', reject);
-  archive.pipe(output);
-  archive.directory(kit, 'wish-upon-37-art-kit');
-  archive.file(path.join(root, 'scripts', 'art.mjs'), { name: 'wish-upon-37-art-kit/recipe-reference.mjs' });
-  archive.finalize();
-});
-const fileStat = await stat(bundle);
-if (fileStat.size > 1_000_000_000) throw new Error('Art kit archive exceeds the 1 GB free storage quota');
+const checkOnly = process.argv.includes('--check');
+if (!token && !checkOnly) throw new Error('Set PINATA_JWT in your local environment first. Never put it in Vite variables or source files.');
+
+async function filesUnder(folder, prefix) {
+  const output = [];
+  for (const entry of await readdir(folder, { withFileTypes: true })) {
+    const absolute = path.join(folder, entry.name);
+    const relative = `${prefix}/${entry.name}`;
+    if (entry.isDirectory()) output.push(...await filesUnder(absolute, relative));
+    else if (/\.(webp|json)$/.test(entry.name)) output.push({ absolute, relative: relative.replaceAll('\\', '/') });
+  }
+  return output;
+}
+
+const included = [
+  ...await filesUnder(path.join(root, 'public', 'art-kit', 'backgrounds'), 'art-kit/backgrounds'),
+  ...await filesUnder(path.join(root, 'public', 'art-kit', 'characters', 'full'), 'art-kit/characters/full'),
+  { absolute: path.join(root, 'collection', 'manifest-v1.json'), relative: 'art-kit/manifest-v1.json' },
+];
+if (included.length !== 10) throw new Error(`Expected 5 background layers, 4 character layers, and 1 manifest. Found ${included.length} files.`);
+const totalBytes = (await Promise.all(included.map(file => readFile(file.absolute)))).reduce((sum, bytes) => sum + bytes.length, 0);
+if (totalBytes > 1_000_000_000) throw new Error('The art kit exceeds the listed 1 GB free storage allowance.');
+if (checkOnly) {
+  console.log(`Art kit upload check passed. ${included.length} files, ${totalBytes} bytes, no upload performed.`);
+  process.exit(0);
+}
+
 const body = new FormData();
-body.append('network', 'public');
-body.append('name', 'Wish Upon 37 Art Kit v1');
-body.append('file', new Blob([await readFile(bundle)], { type: 'application/zip' }), 'wish-upon-37-art-kit.zip');
-const response = await fetch('https://uploads.pinata.cloud/v3/files', { method: 'POST', headers: { Authorization: `Bearer ${token}` }, body });
-if (!response.ok) throw new Error(`Pinata upload failed with HTTP ${response.status}: ${(await response.text()).slice(0,500)}`);
+for (const file of included) {
+  const bytes = await readFile(file.absolute);
+  body.append('file', new Blob([bytes]), file.relative);
+}
+body.append('pinataMetadata', JSON.stringify({ name: 'Hushvale 37 Art Kit v1' }));
+const response = await fetch('https://api.pinata.cloud/pinning/pinFileToIPFS', {
+  method: 'POST', headers: { Authorization: `Bearer ${token}` }, body,
+});
+if (!response.ok) throw new Error(`Pinata folder upload failed with HTTP ${response.status}: ${(await response.text()).slice(0, 500)}`);
 const result = await response.json();
-const cid = result?.data?.cid;
-if (!cid) throw new Error('Pinata upload did not return a CID');
-const saved = { name: 'Wish Upon 37 Art Kit v1', cid, uri: `ipfs://${cid}`, size: fileStat.size, uploadedAt: new Date().toISOString() };
+const cid = result?.IpfsHash;
+if (!cid) throw new Error('Pinata folder upload did not return a CID');
+const gatewayUrl = process.env.PINATA_GATEWAY_URL?.replace(/\/$/, '');
+const saved = {
+  name: 'Hushvale 37 Art Kit v1', cid, uri: `ipfs://${cid}`,
+  gatewayUrl: gatewayUrl ? `${gatewayUrl}/ipfs/${cid}/art-kit` : '',
+  fileCount: included.length, size: totalBytes, uploadedAt: new Date().toISOString(),
+};
 await writeFile(path.join(root, 'pinata-art-kit.json'), JSON.stringify(saved, null, 2));
-await rm(bundle, { force: true });
-console.log(`Pinned art kit. CID ${cid}. Size ${fileStat.size} bytes. CID recorded in pinata-art-kit.json`);
+console.log(`Pinned ${included.length} art-kit files (${totalBytes} bytes). CID ${cid}. CID recorded in ignored pinata-art-kit.json`);
