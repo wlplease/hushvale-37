@@ -1,0 +1,36 @@
+import { createReadStream, createWriteStream } from 'node:fs';
+import { mkdir, readFile, rm, stat } from 'node:fs/promises';
+import path from 'node:path';
+import archiver from 'archiver';
+
+const root = path.resolve(import.meta.dirname, '..');
+const token = process.env.PINATA_JWT;
+if (!token) throw new Error('Set PINATA_JWT in your local environment first. Never put it in Vite variables or source files.');
+const bundle = path.join(root, 'art-kit.zip');
+const kit = path.join(root, 'assets', 'kit');
+await mkdir(kit, { recursive: true });
+await new Promise((resolve, reject) => {
+  const output = createWriteStream(bundle);
+  const archive = archiver('zip', { zlib: { level: 9 } });
+  output.on('close', resolve);
+  archive.on('error', reject);
+  archive.pipe(output);
+  archive.directory(kit, 'wish-upon-37-art-kit');
+  archive.file(path.join(root, 'scripts', 'art.mjs'), { name: 'wish-upon-37-art-kit/recipe-reference.mjs' });
+  archive.finalize();
+});
+const fileStat = await stat(bundle);
+if (fileStat.size > 1_000_000_000) throw new Error('Art kit archive exceeds the 1 GB free storage quota');
+const body = new FormData();
+body.append('network', 'public');
+body.append('name', 'Wish Upon 37 Art Kit v1');
+body.append('file', new Blob([await readFile(bundle)], { type: 'application/zip' }), 'wish-upon-37-art-kit.zip');
+const response = await fetch('https://uploads.pinata.cloud/v3/files', { method: 'POST', headers: { Authorization: `Bearer ${token}` }, body });
+if (!response.ok) throw new Error(`Pinata upload failed with HTTP ${response.status}: ${(await response.text()).slice(0,500)}`);
+const result = await response.json();
+const cid = result?.data?.cid;
+if (!cid) throw new Error('Pinata upload did not return a CID');
+const saved = { name: 'Wish Upon 37 Art Kit v1', cid, uri: `ipfs://${cid}`, size: fileStat.size, uploadedAt: new Date().toISOString() };
+await writeFile(path.join(root, 'pinata-art-kit.json'), JSON.stringify(saved, null, 2));
+await rm(bundle, { force: true });
+console.log(`Pinned art kit. CID ${cid}. Size ${fileStat.size} bytes. CID recorded in pinata-art-kit.json`);
