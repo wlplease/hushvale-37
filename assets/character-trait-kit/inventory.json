@@ -1,0 +1,148 @@
+{
+  "schema": "hushvale-37/character-trait-inventory-v1",
+  "note": "This is a design-stage upload. The four base references are cropped from a composited direction sheet and are not production-transparent mint layers. Additional compatible trait illustrations listed in the plan must be created before mint launch.",
+  "files": [
+    {
+      "file": "bases/fox-courier.webp",
+      "layer": "base-reference",
+      "family": "fox-courier",
+      "composable": false,
+      "source": "character-direction-sheet.png"
+    },
+    {
+      "file": "bases/owl-astronomer.webp",
+      "layer": "base-reference",
+      "family": "owl-astronomer",
+      "composable": false,
+      "source": "character-direction-sheet.png"
+    },
+    {
+      "file": "bases/evergreen-spirit.webp",
+      "layer": "base-reference",
+      "family": "evergreen-spirit",
+      "composable": false,
+      "source": "character-direction-sheet.png"
+    },
+    {
+      "file": "bases/reindeer-bellkeeper.webp",
+      "layer": "base-reference",
+      "family": "reindeer-bellkeeper",
+      "composable": false,
+      "source": "character-direction-sheet.png"
+    }
+  ],
+  "plannedLayerTypes": [
+    {
+      "id": "scene",
+      "variants": [
+        "aurora-forest",
+        "alpine-village",
+        "winter-garden",
+        "frozen-lake",
+        "observatory-terrace"
+      ],
+      "status": "existing"
+    },
+    {
+      "id": "base",
+      "variants": [
+        "fox-courier",
+        "owl-astronomer",
+        "evergreen-spirit",
+        "reindeer-bellkeeper"
+      ],
+      "status": "reference-only, needs clean transparent standalone art"
+    },
+    {
+      "id": "coat-pattern",
+      "variants": [
+        "russet",
+        "winter-silver",
+        "smoke",
+        "moon-cream",
+        "copper-speckle",
+        "frost-tipped"
+      ],
+      "status": "needs four family-compatible transparent variants per species"
+    },
+    {
+      "id": "eyes",
+      "variants": [
+        "amber",
+        "ice-blue",
+        "violet",
+        "moss-green",
+        "star-fleck"
+      ],
+      "status": "needs transparent face-aligned overlays per species"
+    },
+    {
+      "id": "headwear",
+      "variants": [
+        "plum-trapper-cap",
+        "stargazer-hood",
+        "holly-circlet",
+        "snow-beret",
+        "bellkeeper-crown",
+        "bare"
+      ],
+      "status": "needs transparent aligned variants per species"
+    },
+    {
+      "id": "outerwear",
+      "variants": [
+        "velvet-courier-coat",
+        "embroidered-cape",
+        "cable-knit-wrap",
+        "winter-waistcoat",
+        "moonlit-cloak",
+        "none"
+      ],
+      "status": "needs transparent torso/arm overlays per species"
+    },
+    {
+      "id": "held-item",
+      "variants": [
+        "wish-letter",
+        "brass-lantern",
+        "celestial-globe",
+        "silver-bell",
+        "evergreen-wand",
+        "glass-ornament",
+        "none"
+      ],
+      "status": "needs hand-aligned variants per species"
+    },
+    {
+      "id": "neckwear",
+      "variants": [
+        "violet-scarf",
+        "gold-bell-ribbon",
+        "snowflake-medallion",
+        "star-chart-pendant",
+        "none"
+      ],
+      "status": "needs transparent aligned variants per species"
+    },
+    {
+      "id": "aura",
+      "variants": [
+        "soft-snow",
+        "violet-starlight",
+        "aurora-ribbon",
+        "ember-glow"
+      ],
+      "status": "needs subtle transparent overlays"
+    },
+    {
+      "id": "rarity-frame",
+      "variants": [
+        "common-violet",
+        "uncommon-frost",
+        "rare-amethyst",
+        "legendary-gilded"
+      ],
+      "status": "needs designed transparent frame overlays; rarity assigned by canonical recipe"
+    }
+  ]
+}

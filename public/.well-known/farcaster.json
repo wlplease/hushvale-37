@@ -1,0 +1,41 @@
+{
+  "accountAssociation": {
+    "header": "",
+    "payload": "",
+    "signature": ""
+  },
+  "miniapp": {
+    "version": "1",
+    "name": "Hushvale 37",
+    "iconUrl": "https://hushvale37.vercel.app/hushvale-icon.png",
+    "homeUrl": "https://hushvale37.vercel.app/",
+    "imageUrl": "https://hushvale37.vercel.app/hushvale-launch-card.webp",
+    "buttonTitle": "Enter the globe",
+    "splashImageUrl": "https://hushvale37.vercel.app/hushvale-splash.png",
+    "splashBackgroundColor": "#160b29",
+    "subtitle": "Leave a wish Find your star",
+    "description": "Explore a winter world, meet four keepers, and share a holiday wish with the Farcaster community.",
+    "primaryCategory": "games",
+    "tags": [
+      "holiday",
+      "community",
+      "exploration",
+      "story",
+      "winter"
+    ],
+    "heroImageUrl": "https://hushvale37.vercel.app/hushvale-social.webp",
+    "tagline": "Leave a wish. Find your star.",
+    "ogTitle": "Hushvale 37",
+    "ogDescription": "Explore a wish-lit winter world with the Farcaster community.",
+    "ogImageUrl": "https://hushvale37.vercel.app/hushvale-social.webp",
+    "requiredChains": [
+      "eip155:8453"
+    ],
+    "requiredCapabilities": [
+      "actions.ready",
+      "actions.composeCast",
+      "wallet.getEthereumProvider"
+    ],
+    "canonicalDomain": "hushvale37.vercel.app"
+  }
+}
